@@ -1,0 +1,50 @@
+# Linux host networking reuses the host's existing MySQL and Redis services.
+x-app: &app
+  image: ${RUNTIME_IMAGE:-weaveai/web:local}
+  network_mode: host
+  env_file: ${RUNTIME_ENV_FILE:-.env.docker}
+  environment:
+    HTTP_BIND: 127.0.0.1
+    HTTP_PORT: ${WEB_PORT:-8000}
+  volumes:
+    - app-storage:/app/storage/app
+  init: true
+  stop_grace_period: 120s
+
+services:
+  init:
+    <<: *app
+    command: ['init']
+    restart: 'no'
+    healthcheck:
+      disable: true
+  web:
+    <<: *app
+    command: ['web']
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+  queue:
+    <<: *app
+    command: ['queue']
+    profiles: ['workers']
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      disable: true
+  schedule:
+    <<: *app
+    command: ['schedule']
+    profiles: ['workers']
+    restart: unless-stopped
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      disable: true
+
+volumes:
+  app-storage:

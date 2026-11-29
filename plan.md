@@ -489,7 +489,7 @@ Wan2.2 TI2V-5B 官方默认配置为 121 帧、24fps，约 5 秒。因此先以�
 | 后台 UI | Naive UI | 表格、表单、对话框、树、分页、菜单和通知 |
 | 构建 | Vite + Node.js LTS 构建环境 | 构建用户端/后台两个入口，代码分包；Node 不默认作为 PHP 业务运行依赖 |
 | PHP 异步 | Laravel Queue + Horizon | 通知、支付后处理、outbox 发布与轻量编排；不在 PHP Job 内等待整段 GPU 推理 |
-| Web 服务 | Nginx + PHP-FPM | 首发可预测部署；应用无状态，Session/文件均不依赖容器本地磁盘 |
+| Web 服务 | FrankenPHP 普通模式，前置现有反向代理 | Web 位于 `server/`；基础依赖镜像与运行镜像分离，Session/媒体使用 Redis/R2 |
 | 文件 | S3 兼容对象存储 + CDN | 私有上传与结果、公开模板封面；签名 URL 与资产授权 |
 | 进度展示 | 首发状态轮询；需要时引入 Reverb | Web 请求快速返回任务 id，页面异步读取进度 |
 | 质量保障 | PHP 单元/功能测试、Vue 类型检查、浏览器关键流程测试 | 重点覆盖计费、权限、任务恢复和支付回调 |
@@ -649,6 +649,8 @@ Redis Streams 的历史 `XLEN` 不能当作未完成任务数；consumer group �
 GPU 节点标记卡型号、显存、可用模型及租价级别；使用 GPU taint/toleration 和资源请求，避免普通 Web Pod 占用昂贵节点。申请整卡时显式请求 `nvidia.com/gpu: 1`，并约束型号/显存；多卡单任务单独定义同节点或通信拓扑条件。空闲节点回收由云 provider 的实际能力验证，不能依赖文档配置推断费用已停止。
 
 ### 17.5 Web、数据库与发布
+
+当前 Web 单机部署入口为 `server/compose.yaml`，复用本机 MySQL/Redis。PHP 与前端基础依赖镜像按依赖指纹复用，运行镜像打包代码与 Vite 资源；独立 `init` 服务完成服务检查和数据库迁移后再启动 Web。队列和 scheduler 按需启用，暂不安装 Horizon，也不调用 AI 模型。构建和配置步骤见 `README.md` 的「Docker 部署」；此交付不代表 GPU 或 Kubernetes 部署已完成。
 
 - Laravel Web 副本按 CPU/请求延迟扩容，Session 共享、文件在对象存储、APP_KEY 与版本一致；数据库连接总数随副本数设上限。
 - Horizon CPU Worker 与 Web 分开部署，按 PHP 队列扩容；任务进度更新和通知可分不同队列。scheduler 使用集群单执行保护，数据库 migration 由发布流水线单次运行。

@@ -18,6 +18,53 @@ php artisan serve
 
 只对本项目专用数据库运行迁移。不要覆盖已存在的 `.env`。Web 根目录为 `server/public/`。开发时另开终端运行 `npm run dev`。
 
+## Docker 部署
+
+部署文件位于 `server/docker/`，沿用参考项目的「基础镜像 + 运行镜像」模式。PHP 基础镜像固定 FrankenPHP/PHP 8.4、扩展、Composer 和生产依赖；前端基础镜像固定 Node.js 及 `package-lock.json` 中的依赖。基础镜像标签使用完整 SHA-256 依赖指纹，已存在时直接复用。修改业务代码只重新打包代码、生成自动加载文件并构建 Vite 资源，不重新安装依赖。修改对应依赖清单、锁文件或 `docker/base.Dockerfile` 时，脚本会选择新的基础镜像。
+
+运行镜像使用 [FrankenPHP 普通模式](https://frankenphp.dev/docs/config/)，不需要 Octane/Horizon。最终镜像不包含 Node.js、`node_modules`、开发 PHP 依赖、本机 `.env`、测试数据或本机缓存。应用以 `www-data` 运行，日志输出至标准错误；初始化和缓存生成失败时立即退出。
+
+### 构建与首次启动
+
+需要 Docker Engine、BuildKit 和 Compose v2。以下命令从 `server/` 执行；本机安装的是独立命令 `docker-compose`，若环境提供 Compose 插件，可替换为 `docker compose`。
+
+```sh
+cd server
+# 仅首次创建，已有配置不要覆盖
+cp -n .env.docker.example .env.docker
+# 生成一次 APP_KEY，保存至 .env.docker；已有部署必须沿用原来的密钥
+php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'
+# 填写 APP_KEY、本项目 MySQL 数据库与账户、Redis 和 R2 配置后继续
+bash docker/build-base.sh
+bash docker/build-runtime.sh
+docker-compose up -d web
+docker-compose ps -a
+docker-compose logs --tail=100 init web
+curl -fsS http://127.0.0.1:8000/up
+```
+
+`build-runtime.sh` 会先检查并补建缺失的基础镜像，也可单独执行。Compose 使用 Linux 主机网络，直接连接本机 `127.0.0.1` 上已有的 MySQL/Redis，不创建数据库容器。Web 默认监听 `127.0.0.1:8000`；端口冲突时在 Compose 命令前设置 `WEB_PORT=8080`。现有 Nginx 或 Cloudflare Tunnel 可转发到此端口，需保留原始 Host 和 HTTPS 转发头。`APP_URL` 填实际公开域名，默认仅信任回环地址的代理；代理在其他主机时，应把实际代理地址加入 `TRUSTED_PROXIES`。本地纯 HTTP 调试需同时调整 `APP_URL` 和 `SESSION_SECURE_COOKIE=false`。
+
+`init` 服务先检查 MySQL/Redis，再执行 `migrate --force`；成功退出后 Web 才启动。发布前应备份目标数据库；失败时查看 `init` 日志并修复配置后重试。每个容器启动时生成自己的包发现和配置缓存，Web 另生成路由与视图缓存。不会自动生成或轮换密钥、创建管理员、写入种子数据、调用模型或配置支付。
+
+`app-storage` 卷只持久化 `storage/app`，避免不同版本共享编译视图与配置缓存；R2 继续保存公开的 UUID 媒体对象。不要挂载本机整个项目覆盖镜像，也不要执行 `down -v` 删除需要保留的数据卷。
+
+### 更新与其他进程
+
+```sh
+bash docker/build-runtime.sh
+# 强制重建一次性初始化容器，让本次发布先完成迁移
+docker-compose up -d --force-recreate init web
+# 首次部署后，按提示交互创建管理员
+docker-compose exec web php artisan admin:create admin@example.com --role=superadmin
+# 需要常规 PHP 队列和定时任务时，再启用此 profile
+docker-compose --profile workers up -d queue schedule
+```
+
+`queue`、`schedule` 与 Web 使用同一个运行镜像；当前生成任务仍只入库，不会因启用队列而调用模型。每次更新已启用的进程时，应在初始化成功后用 `docker-compose --profile workers up -d --force-recreate --no-deps queue schedule` 重建它们。当前 Compose 面向单机部署；多副本发布应由发布流水线单次执行 `init`，只运行一个 scheduler，并另行配置共享存储和集群保护。
+
+默认本机构建镜像为 `weaveai/web:local`。可通过 `RUNTIME_IMAGE`、`BASE_IMAGE_REPOSITORY`、`FRONTEND_IMAGE_REPOSITORY` 指定仓库和版本；先自行 `docker login`，再设置 `PUSH_IMAGES=1` 运行构建脚本即可推送三类镜像。生产发布使用独立版本标签或摘要，部署端通过 `RUNTIME_IMAGE=仓库/镜像:版本 docker-compose up ...` 选择同一版本。构建脚本不会读取生产配置或把仓库令牌写入镜像。
+
 ## 检查
 
 ```sh
@@ -27,6 +74,8 @@ npm run typecheck
 npm run build
 npm run format:check
 php vendor/bin/pint --test
+# Docker 构建脚本隔离测试（模拟 Docker CLI，不连接 daemon）
+node tests/Deployment/docker.test.mjs
 ```
 
 PHP 测试使用独立内存 SQLite，不连接本机业务库。本次脚手架生成的本地 `.env` 仍使用 SQLite；生产与本机 MySQL/Redis 配置模板见 `.env.example`。本会话沙箱禁止本机端口连接，因此尚未验证 MySQL/Redis 连通性。

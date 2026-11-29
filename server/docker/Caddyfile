@@ -1,0 +1,18 @@
+{
+	admin off
+	auto_https off
+	frankenphp
+}
+
+:{$HTTP_PORT:8000} {
+	bind {$HTTP_BIND:0.0.0.0}
+	root * /app/public
+	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+	php_server
+	log {
+		output stdout
+	}
+}
