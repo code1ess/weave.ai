@@ -65,7 +65,7 @@ function remove() {
     v-if="!assets.data.length"
     class="rounded-2xl border border-dashed p-10 text-stone-500"
   >
-    {{ t('还没有上传的素材。')
+    {{ t('还没有上传的素材。') }}{{ ' '
     }}<Link href="/studio" class="underline">{{ t('前往工作台上传') }}</Link>
   </p>
   <section class="grid gap-6 md:grid-cols-3">

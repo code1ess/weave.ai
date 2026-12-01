@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { useInterface } from './interface';
+import UserSelect from './UserSelect.vue';
 const { t, locale, locales, theme, setLocale, toggleTheme } = useInterface();
 </script>
 <template>
   <div class="interface-controls">
-    <label class="interface-language"
-      ><span class="sr-only">{{ t('语言') }}</span
-      ><span aria-hidden="true">◎</span
-      ><select
-        :value="locale"
-        :aria-label="t('语言')"
-        @change="setLocale(($event.target as HTMLSelectElement).value)"
-      >
-        <option v-for="(label, code) in locales" :key="code" :value="code">
-          {{ label }}
-        </option>
-      </select></label
-    >
+    <div class="interface-language">
+      <span aria-hidden="true">◎</span>
+      <UserSelect
+        :model-value="locale"
+        :label="t('语言')"
+        :options="
+          Object.entries(locales).map(([value, label]) => ({ value, label }))
+        "
+        compact
+        width="135px"
+        @update:model-value="setLocale"
+      />
+    </div>
     <button
       class="interface-theme"
       type="button"
@@ -39,21 +40,6 @@ const { t, locale, locales, theme, setLocale, toggleTheme } = useInterface();
   display: flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid var(--line, #555);
-  border-radius: 10px;
-  padding: 7px 10px;
-}
-.interface-language select {
-  background: transparent;
-  color: inherit;
-  border: 0;
-  max-width: 140px;
-  outline-offset: 4px;
-  font: inherit;
-}
-.interface-language option {
-  background: var(--surface, #17191f);
-  color: var(--text, #f5f5f5);
 }
 .interface-theme {
   width: 36px;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useInterface } from './interface';
+import UserSelect from './UserSelect.vue';
 
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import type { SupportThreadProps } from './support';
@@ -79,11 +80,16 @@ function reply() {
         /></label
       ><label v-if="staffView"
         >{{ t('处理状态')
-        }}<select v-model="form.status">
-          <option value="in_progress">{{ t('处理中') }}</option>
-          <option value="resolved">{{ t('已解决') }}</option>
-        </select></label
-      >
+        }}<UserSelect
+          v-model="form.status"
+          :label="t('处理状态')"
+          class="thread-status"
+          :disabled="form.processing"
+          :options="[
+            { value: 'in_progress', label: t('处理中') },
+            { value: 'resolved', label: t('已解决') },
+          ]"
+      /></label>
       <p v-for="error in form.errors" :key="error" role="alert" class="error">
         {{ error }}
       </p>
@@ -130,8 +136,7 @@ label {
   display: block;
   margin: 16px 0;
 }
-textarea,
-select {
+textarea {
   display: block;
   margin-top: 8px;
   padding: 12px;
@@ -142,6 +147,9 @@ select {
   color: var(--text, #222);
   border-radius: 8px;
   font: inherit;
+}
+.thread-status {
+  margin-top: 8px;
 }
 button {
   background: var(--button, #252924);

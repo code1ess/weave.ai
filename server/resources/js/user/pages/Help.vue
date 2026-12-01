@@ -18,7 +18,7 @@ defineProps<{
   <p class="text-sm text-orange-700">A LITTLE GUIDANCE</p>
   <h1 class="mt-3 text-4xl">{{ t('帮助中心') }}</h1>
   <p class="mt-5 mb-8 text-stone-500">
-    {{ t('了解如何开始创作，或')
+    {{ t('了解如何开始创作，或') }}{{ ' '
     }}<Link href="/support" class="underline">{{ t('联系支持') }}</Link
     >。
   </p>

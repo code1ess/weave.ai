@@ -9,7 +9,7 @@
     "format": "prettier --write resources/js resources/css vite.config.js",
     "format:check": "prettier --check resources/js resources/css vite.config.js",
     "test:browser": "playwright test",
-    "test:frontend": "node resources/js/shared/studioSelection.test.mjs",
+    "test:frontend": "node resources/js/shared/studioSelection.test.mjs && node resources/js/shared/security.test.mjs",
     "test:render": "node tests/Render/pages.mjs"
   },
   "devDependencies": {

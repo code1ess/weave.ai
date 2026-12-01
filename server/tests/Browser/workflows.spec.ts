@@ -11,12 +11,45 @@ test('user logs in, records a task, views history and cancels it', async ({
     .getByLabel('Password', { exact: true })
     .fill('Browser-test-password-123');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/studio$/);
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('.user-avatar')).toHaveAttribute(
+    'title',
+    'Browser User',
+  );
+  await page.goto('/studio');
   await page
     .getByLabel('Describe your idea')
     .fill('Browser flow: mountain sunrise');
   await page.getByRole('button', { name: 'Record creative request' }).click();
-  await expect(page.getByText('Browser flow: mountain sunrise')).toBeVisible();
+  const recentIdeas = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Recent ideas', exact: true }),
+  });
+  await expect(
+    recentIdeas.getByText('Browser flow: mountain sunrise', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Describe your idea')).toHaveValue('');
+  await page
+    .getByLabel('Describe your idea')
+    .fill('Browser flow: a second idea');
+  await page.getByRole('button', { name: 'Record creative request' }).click();
+  await expect(
+    recentIdeas.getByText('Browser flow: a second idea', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    recentIdeas.getByText('Browser flow: mountain sunrise', { exact: true }),
+  ).toBeVisible();
+  const secondIdea = recentIdeas
+    .locator('article')
+    .filter({ hasText: 'Browser flow: a second idea' });
+  await secondIdea
+    .getByRole('button', { name: 'Cancel task', exact: true })
+    .click();
+  await expect(
+    secondIdea.getByText('Cancelled', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    secondIdea.getByRole('button', { name: 'Cancel task', exact: true }),
+  ).toHaveCount(0);
   await page.getByRole('link', { name: 'My creations', exact: true }).click();
   await page
     .getByRole('link')
@@ -27,6 +60,112 @@ test('user logs in, records a task, views history and cancels it', async ({
   ).toBeVisible();
   await page.getByRole('button', { name: 'Cancel task', exact: true }).click();
   await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('user login and logout automatically navigate home with current identity', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/login');
+  await page.getByLabel('Email', { exact: true }).fill('browser@example.test');
+  await page
+    .getByLabel('Password', { exact: true })
+    .fill('Browser-test-password-123');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('.user-avatar')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Sign out', exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole('link', { name: 'My creations', exact: true }).click();
+  await expect(page).toHaveURL(/\/works$/);
+  await page.getByRole('button', { name: 'User menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Setting', exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'User menu', exact: true }).click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Setting', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('.user-avatar')).toHaveCount(0);
+  await expect(page.locator('.topbar-login')).toHaveText(/Sign in/);
+  await page.goto('/studio');
+  await expect(page).toHaveURL(/\/login$/);
+  expect(errors).toEqual([]);
+});
+
+test('registration automatically signs in and navigates home', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/login');
+  await page
+    .getByRole('button', { name: 'Create an account', exact: true })
+    .click();
+  await page.getByLabel('Name', { exact: true }).fill('New Browser User');
+  await page
+    .getByLabel('Email', { exact: true })
+    .fill('new-browser@example.test');
+  await page
+    .getByLabel('Password', { exact: true })
+    .fill('Browser-registration-password-123');
+  await page
+    .getByLabel('Confirm password', { exact: true })
+    .fill('Browser-registration-password-123');
+  await page.getByRole('button', { name: 'Sign up', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('.user-avatar')).toHaveAttribute(
+    'title',
+    'New Browser User',
+  );
+  await page.goto('/studio');
+  await expect(page).toHaveURL(/\/studio$/);
+  expect(errors).toEqual([]);
+});
+
+test('shared user selects support keyboard selection and resetting filters', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/login');
+  await page.getByLabel('Email', { exact: true }).fill('browser@example.test');
+  await page
+    .getByLabel('Password', { exact: true })
+    .fill('Browser-test-password-123');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await page.goto('/works');
+  await expect(page.locator('select')).toHaveCount(0);
+  const kind = page.locator('.n-select[aria-label="Creation type"]');
+  await kind.locator('.n-base-selection').click();
+  const input = kind.locator('input');
+  await input.fill('Image editing');
+  await input.press('ArrowDown');
+  await input.press('Enter');
+  await expect(kind).toContainText('Image editing');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await expect(page).toHaveURL(/kind=image_to_image/);
+  await kind.locator('.n-base-selection').click();
+  await kind.locator('input').fill('All types');
+  await kind.locator('input').press('ArrowDown');
+  await kind.locator('input').press('Enter');
+  await expect(kind).toContainText('All types');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await expect(page).not.toHaveURL(/kind=image_to_image/);
+  await page.goto('/studio');
+  await expect(page.locator('select')).toHaveCount(0);
+  const mode = page.locator('.n-select[aria-label="Creation mode"]');
+  await mode.locator('.n-base-selection').click();
+  await mode.locator('input').fill('Image editing');
+  await mode.locator('input').press('ArrowDown');
+  await mode.locator('input').press('Enter');
+  await expect(page.locator('input[type="file"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -10,27 +10,41 @@ use Inertia\Inertia;
 
 class AccountController extends Controller
 {
-    public function index()
-    {
-        return Inertia::render('Settings');
-    }
+  public function index(Request $request)
+  {
+    $user = $request->user()->fresh();
 
-    public function update(Request $request)
-    {
-        $data = $request->validate(['name' => 'required|string|max:100']);
-        $request->user()->update($data);
+    return Inertia::render("Settings", [
+      "security" => [
+        "otp_bound" => $user->otp_confirmed_at !== null,
+        "recovery_codes_remaining" => count($user->otp_recovery_codes ?? []),
+        "passkeys" => $user
+          ->passkeys()
+          ->latest()
+          ->get(["id", "name", "created_at", "last_used_at"]),
+      ],
+    ]);
+  }
 
-        return redirect('/settings');
-    }
+  public function update(Request $request)
+  {
+    $data = $request->validate(["name" => "required|string|max:100"]);
+    $request->user()->update($data);
 
-    public function password(Request $request)
-    {
-        $data = $request->validate(['current_password' => 'required|current_password:web', 'password' => ['required', 'confirmed', 'different:current_password', Password::min(12)]]);
-        $user = $request->user();
-        $user->forceFill(['password' => Hash::make($data['password']), 'remember_token' => Str::random(60)])->save();
-        $request->session()->put('password_hash_web', $user->password);
-        $request->session()->regenerate();
+    return redirect("/settings");
+  }
 
-        return redirect('/settings');
-    }
+  public function password(Request $request)
+  {
+    $data = $request->validate([
+      "current_password" => "required|current_password:web",
+      "password" => ["required", "confirmed", "different:current_password", Password::min(12)],
+    ]);
+    $user = $request->user();
+    $user->forceFill(["password" => Hash::make($data["password"]), "remember_token" => Str::random(60)])->save();
+    $request->session()->put("password_hash_web", $user->password);
+    $request->session()->regenerate();
+
+    return redirect("/settings");
+  }
 }

@@ -19,8 +19,12 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       APP_ENV: 'local',
+      PASSKEY_ORIGIN: 'http://localhost:8138',
+      PASSKEY_RP_ID: 'localhost',
+      SESSION_SECURE_COOKIE: 'false',
       APP_URL: 'http://127.0.0.1:8138',
       DB_CONNECTION: 'sqlite',
+      DB_URL: '',
       DB_DATABASE: resolve('storage/framework/testing/browser.sqlite'),
       SESSION_DRIVER: 'file',
       SESSION_COOKIE: 'weave_browser_test',

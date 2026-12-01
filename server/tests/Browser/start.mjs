@@ -10,6 +10,7 @@ function setup() {
     ...process.env,
     APP_ENV: 'local',
     DB_CONNECTION: 'sqlite',
+    DB_URL: '',
     DB_DATABASE: database,
     CACHE_STORE: 'array',
     XDEBUG_MODE: 'off',

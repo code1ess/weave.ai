@@ -142,6 +142,32 @@ const cases = [
     text: 'Replying will reopen this resolved ticket.',
   },
   { page: 'Settings', props: {}, text: 'Change password' },
+  { page: 'Auth', props: { otpRequired: true }, text: 'Two-step verification' },
+  {
+    page: 'Settings',
+    props: {
+      security: { otp_bound: false, recovery_codes_remaining: 0, passkeys: [] },
+    },
+    text: 'Enable OTP',
+  },
+  {
+    page: 'Settings',
+    props: {
+      security: {
+        otp_bound: true,
+        recovery_codes_remaining: 8,
+        passkeys: [
+          {
+            id: 1,
+            name: 'My device',
+            created_at: '2026-11-30T12:00:00Z',
+            last_used_at: null,
+          },
+        ],
+      },
+    },
+    text: 'Bound',
+  },
   { page: 'Help', props: { articles: empty }, text: 'Help center' },
   {
     page: 'HelpDetail',

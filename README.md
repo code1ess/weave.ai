@@ -102,6 +102,32 @@ php artisan admin:create admin@example.com --name=Administrator --role=superadmi
 
 用户端 Tailwind 和后台 Naive UI 使用独立 Vite 入口；用户浏览页面不加载后台组件。数据库迁移新增 `admin_users` 和 `admin_audit_logs`，没有默认密码或种子管理员。
 
+## 用户安全设置
+
+`Setting` 中的 `Security` 卡片提供可选 OTP 和 Passkey。未绑定时仍使用原密码登录；开启 OTP 后，密码验证成功仍保持未登录状态，须再验证六位动态码。Passkey 单独完成登录，不追加密码或 OTP。
+
+OTP 二维码在服务端生成，不发送到第三方服务；输入六位验证码后自动确认绑定。未确认的密钥仅保存在当前会话中并加密，10 分钟后失效。已绑定密钥加密保存，动态码不能重复使用。绑定成功时显示 8 个一次性恢复码，应当时复制并保存；后续只显示剩余数量。关闭 OTP 需有效动态码或恢复码。
+
+Passkey 创建完成后直接保存，不要求再登录验证一次；服务器仍验证注册挑战、来源和设备返回的凭据。服务器只保存公钥，每用户最多 10 个 Passkey，用户可移除自己的凭据。登录使用有用户验证的可发现凭据，支持同步 Passkey 的零计数器。
+
+部署新版本时从 `server/` 执行：
+
+```sh
+composer install
+php artisan migrate --force
+npm ci
+npm run build
+```
+
+在部署环境配置与浏览器地址一致的来源和 RP ID：
+
+```dotenv
+PASSKEY_ORIGIN=https://weaveai.homelab0.me
+PASSKEY_RP_ID=weaveai.homelab0.me
+```
+
+Passkey 使用 HTTPS；本机开发可使用 `http://localhost:端口` 与 `PASSKEY_RP_ID=localhost`。不要根据请求 Host 自动决定 RP ID。应保留现有 `APP_KEY`，它用于解密 OTP 密钥与恢复码记录。Docker 构建脚本会因锁文件变化生成新的依赖镜像，Compose 的 `init` 服务负责迁移。
+
 ## 模板库
 
 用户入口 `/templates` 支持按标题搜索、分类和创作类型筛选；详情页可套用到工作台。只有已发布模板对用户可见。

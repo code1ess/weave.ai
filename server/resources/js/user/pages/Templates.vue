@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useInterface } from '../../shared/interface';
+import UserSelect from '../../shared/UserSelect.vue';
 
 import { Head, Link, router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
@@ -45,25 +46,25 @@ function search() {
       :placeholder="t('搜索模板')"
       maxlength="100"
       class="rounded-lg border bg-white p-3"
-    /><select
+    /><UserSelect
       v-model="filters.category"
-      :aria-label="t('分类')"
-      class="rounded-lg border bg-white p-3"
-    >
-      <option value="">{{ t('全部分类') }}</option>
-      <option v-for="category in categories" :key="category">
-        {{ category }}
-      </option></select
-    ><select
+      :label="t('分类')"
+      width="200px"
+      :options="[
+        { value: '', label: t('全部分类') },
+        ...categories.map((value) => ({ value, label: value })),
+      ]"
+    /><UserSelect
       v-model="filters.kind"
-      :aria-label="t('创作类型')"
-      class="rounded-lg border bg-white p-3"
-    >
-      <option value="">{{ t('全部类型') }}</option>
-      <option value="text_to_image">{{ t('文字生图') }}</option>
-      <option value="image_to_image">{{ t('图片编辑') }}</option>
-      <option value="image_to_video">{{ t('照片动画') }}</option></select
-    ><input
+      :label="t('创作类型')"
+      width="200px"
+      :options="[
+        { value: '', label: t('全部类型') },
+        { value: 'text_to_image', label: t('文字生图') },
+        { value: 'image_to_image', label: t('图片编辑') },
+        { value: 'image_to_video', label: t('照片动画') },
+      ]"
+    /><input
       v-model="filters.tag"
       :aria-label="t('标签')"
       :placeholder="t('按标签筛选')"

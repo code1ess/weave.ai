@@ -214,6 +214,10 @@ button:disabled {
   font-weight: 600;
 }
 .user-avatar {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -276,7 +280,7 @@ button:disabled {
 .weave-shell .border-orange-200 {
   border-color: var(--line);
 }
-.weave-shell input:not([type='checkbox']),
+.weave-shell input:not([type='checkbox']):not(.n-base-selection-input),
 .weave-shell textarea,
 .weave-shell select {
   background-color: var(--surface);
@@ -352,9 +356,6 @@ button:disabled {
   .weave-footer {
     padding: 20px 18px;
   }
-  .user-avatar {
-    display: none;
-  }
   .sidebar-scrim {
     display: block;
     position: fixed;
@@ -365,8 +366,8 @@ button:disabled {
   .topbar-login {
     padding: 8px 12px;
   }
-  .interface-language select {
-    max-width: 100px;
+  .interface-language .user-select {
+    max-width: 110px;
   }
 }
 

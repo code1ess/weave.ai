@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { useInterface } from '../../shared/interface';
+import SecurityCard from '../../shared/SecurityCard.vue';
+import type { SecuritySettings } from '../../shared/security';
 
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 
 const { t } = useInterface();
+withDefaults(defineProps<{ security?: SecuritySettings }>(), {
+  security: () => ({
+    otp_bound: false,
+    recovery_codes_remaining: 0,
+    passkeys: [],
+  }),
+});
 
 const page = usePage<{ auth: { user: { name: string; email: string } } }>();
 const profile = useForm({ name: page.props.auth.user.name });
@@ -112,5 +121,6 @@ function savePassword() {
         </button>
       </form>
     </section>
+    <SecurityCard class="md:col-span-2" :security="security" />
   </div>
 </template>

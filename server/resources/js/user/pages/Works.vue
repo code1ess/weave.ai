@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useInterface } from '../../shared/interface';
+import UserSelect from '../../shared/UserSelect.vue';
 
 import { reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -36,25 +37,29 @@ function filter() {
     {{ t('查看每一次提交和处理记录。生成服务尚未开放，当前没有生成产物。') }}
   </p>
   <form class="my-8 flex flex-wrap gap-4" @submit.prevent="filter">
-    <select
+    <UserSelect
       v-model="filters.kind"
-      :aria-label="t('创作类型')"
-      class="rounded-lg border bg-white p-3"
-    >
-      <option value="">{{ t('全部类型') }}</option>
-      <option v-for="(label, key) in taskKindLabels" :key="key" :value="key">
-        {{ t(label) }}
-      </option></select
-    ><select
+      :label="t('创作类型')"
+      width="200px"
+      :options="[
+        { value: '', label: t('全部类型') },
+        ...Object.entries(taskKindLabels).map(([value, label]) => ({
+          value,
+          label: t(label),
+        })),
+      ]"
+    /><UserSelect
       v-model="filters.status"
-      :aria-label="t('任务状态')"
-      class="rounded-lg border bg-white p-3"
-    >
-      <option value="">{{ t('全部状态') }}</option>
-      <option v-for="(label, key) in taskStatusLabels" :key="key" :value="key">
-        {{ t(label) }}
-      </option></select
-    ><button class="rounded-full bg-stone-900 px-6 py-3 text-white">
+      :label="t('任务状态')"
+      width="200px"
+      :options="[
+        { value: '', label: t('全部状态') },
+        ...Object.entries(taskStatusLabels).map(([value, label]) => ({
+          value,
+          label: t(label),
+        })),
+      ]"
+    /><button class="rounded-full bg-stone-900 px-6 py-3 text-white">
       {{ t('筛选') }}
     </button>
   </form>
