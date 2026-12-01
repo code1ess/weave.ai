@@ -197,3 +197,57 @@ test('expired sessions cannot be mistaken for successful credential saves', asyn
     /session expired/,
   );
 });
+
+test('admin passkey creation and login use only admin endpoints and navigate to the console', async (t) => {
+  const credential = {
+    rawId: bytes([2]),
+    response: {
+      clientDataJSON: bytes([3]),
+      attestationObject: bytes([4]),
+      authenticatorData: bytes([4]),
+      signature: bytes([5]),
+      userHandle: bytes([6]),
+    },
+  };
+  const locations = globals(t, {
+    create: async () => credential,
+    get: async () => credential,
+  });
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    calls.push(url);
+    if (url.endsWith('/options'))
+      return json({ publicKey: { challenge: 'AQ', user: { id: 'Ag' } } });
+    return json(
+      url.includes('/settings/')
+        ? { passkey: summary }
+        : { redirect: '/admin' },
+    );
+  });
+  await createPasskey('Device', 'admin');
+  await signInWithPasskey('admin');
+  assert.deepEqual(calls, [
+    '/admin/settings/security/passkeys/options',
+    '/admin/settings/security/passkeys',
+    '/admin/login/passkey/options',
+    '/admin/login/passkey',
+  ]);
+  assert.deepEqual(locations, ['/admin']);
+});
+
+test('multipart avatar upload preserves browser boundaries and CSRF protection', async (t) => {
+  globals(t);
+  const form = new FormData();
+  form.append('file', new Blob(['image'], { type: 'image/png' }), 'avatar.png');
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, '/admin/settings/avatar');
+    assert.equal(options.body, form);
+    assert.equal(options.headers['Content-Type'], undefined);
+    assert.equal(options.headers['X-XSRF-TOKEN'], 'encoded+token');
+    return json({ avatar_url: '/admin/settings/avatar?v=new' });
+  });
+  assert.equal(
+    (await securityRequest('/admin/settings/avatar', form)).avatar_url,
+    '/admin/settings/avatar?v=new',
+  );
+});

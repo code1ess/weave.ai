@@ -42,6 +42,6 @@ class User extends Authenticatable
 
   public function passkeys(): HasMany
   {
-    return $this->hasMany(Passkey::class);
+    return $this->hasMany(Passkey::class)->whereNull("admin_user_id");
   }
 }

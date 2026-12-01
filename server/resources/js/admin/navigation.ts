@@ -73,6 +73,13 @@ export const adminNavigation: AdminNavItem[] = [
     icon: 'chart',
   },
   {
+    href: '/admin/settings',
+    label: '个人设置',
+    permission: 'console',
+    group: '系统管理',
+    icon: 'settings',
+  },
+  {
     href: '/admin/accounts',
     label: '管理员',
     permission: 'accounts.manage',

@@ -513,3 +513,11 @@ body {
     animation: none !important;
   }
 }
+
+/* 表格默认居中；金额与点数列通过列配置覆盖为右对齐。 */
+.admin-app table th,
+.admin-app table td,
+.admin-app .n-data-table .n-data-table-th,
+.admin-app .n-data-table .n-data-table-td {
+  text-align: center;
+}

@@ -476,5 +476,8 @@
   "This passkey is already registered.": "此 Passkey 已注册。",
   "Login verification expired. Sign in again.": "登录验证已过期，请重新登录。",
   "Too many verification attempts. Try again in a minute.": "验证尝试过多，请一分钟后重试。",
-  "Start again": "重新开始"
+  "Start again": "重新开始",
+  "个人设置": "个人设置",
+  "修改头像": "修改头像",
+  "头像已更新。": "头像已更新。"
 }

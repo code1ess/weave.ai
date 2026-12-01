@@ -40,7 +40,13 @@ const columns = computed(() =>
     'reason',
     'admin_user_id',
     'created_at',
-  ].map((key) => ({ title: key, key })),
+  ].map((key) => ({
+    title: key,
+    key,
+    align: ['amount', 'available_after'].includes(key)
+      ? ('right' as const)
+      : ('center' as const),
+  })),
 );
 
 function filter() {

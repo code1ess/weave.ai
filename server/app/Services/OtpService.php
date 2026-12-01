@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AdminUser;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use PragmaRX\Google2FA\Google2FA;
@@ -14,9 +15,9 @@ class OtpService
     return (new Google2FA())->generateSecretKey(32);
   }
 
-  public function uri(User $user, #[SensitiveParameter] string $secret): string
+  public function uri(User|AdminUser $user, #[SensitiveParameter] string $secret): string
   {
-    return (new Google2FA())->getQRCodeUrl(config("app.name"), $user->email, $secret);
+    return (new Google2FA())->getQRCodeUrl(config("app.name") . ($user instanceof AdminUser ? " Admin" : ""), $user->email, $secret);
   }
 
   public function verify(#[SensitiveParameter] string $secret, #[SensitiveParameter] string $code, ?int $lastCounter = null): int
@@ -34,7 +35,7 @@ class OtpService
   /**
    * 调用方须持有用户行锁，确保验证码与恢复码只使用一次。
    */
-  public function consume(User $user, #[SensitiveParameter] string $code): void
+  public function consume(User|AdminUser $user, #[SensitiveParameter] string $code): void
   {
     if (!$user->otp_confirmed_at || !$user->otp_secret) {
       throw ValidationException::withMessages(["code" => __("OTP is not enabled.")]);

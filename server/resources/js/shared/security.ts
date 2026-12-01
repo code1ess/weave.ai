@@ -1,3 +1,5 @@
+export type SecurityScope = 'user' | 'admin';
+
 export interface PasskeySummary {
   id: number;
   name: string;
@@ -16,6 +18,7 @@ export async function securityRequest<T>(
   data: unknown = {},
   method = 'POST',
 ): Promise<T> {
+  const multipart = data instanceof FormData;
   const token = decodeURIComponent(
     document.cookie
       .split('; ')
@@ -27,10 +30,10 @@ export async function securityRequest<T>(
     credentials: 'same-origin',
     headers: {
       Accept: 'application/json',
-      'Content-Type': 'application/json',
+      ...(!multipart ? { 'Content-Type': 'application/json' } : {}),
       'X-XSRF-TOKEN': token,
     },
-    body: JSON.stringify(data),
+    body: multipart ? data : JSON.stringify(data),
   });
   if (
     [401, 419].includes(response.status) ||
@@ -101,10 +104,13 @@ type RequestJson = Omit<
   allowCredentials?: CredentialDescriptorJson[];
 };
 
-export async function createPasskey(name: string): Promise<PasskeySummary> {
+export async function createPasskey(
+  name: string,
+  scope: SecurityScope = 'user',
+): Promise<PasskeySummary> {
   requirePasskeySupport();
   const { publicKey } = await securityRequest<{ publicKey: CreationJson }>(
-    '/settings/security/passkeys/options',
+    `${scope === 'admin' ? '/admin' : ''}/settings/security/passkeys/options`,
   );
   const credential = (await navigator.credentials.create({
     publicKey: {
@@ -122,7 +128,7 @@ export async function createPasskey(name: string): Promise<PasskeySummary> {
   }
   const response = credential.response as AuthenticatorAttestationResponse;
   const result = await securityRequest<{ passkey: PasskeySummary }>(
-    '/settings/security/passkeys',
+    `${scope === 'admin' ? '/admin' : ''}/settings/security/passkeys`,
     {
       name,
       id: encodeBase64Url(credential.rawId),
@@ -134,10 +140,12 @@ export async function createPasskey(name: string): Promise<PasskeySummary> {
   return result.passkey;
 }
 
-export async function signInWithPasskey(): Promise<void> {
+export async function signInWithPasskey(
+  scope: SecurityScope = 'user',
+): Promise<void> {
   requirePasskeySupport();
   const { publicKey } = await securityRequest<{ publicKey: RequestJson }>(
-    '/login/passkey/options',
+    `${scope === 'admin' ? '/admin' : ''}/login/passkey/options`,
   );
   const credential = (await navigator.credentials.get({
     publicKey: {
@@ -153,14 +161,14 @@ export async function signInWithPasskey(): Promise<void> {
     throw new Error('Passkey request was cancelled or timed out.');
   }
   const response = credential.response as AuthenticatorAssertionResponse;
-  await securityRequest('/login/passkey', {
+  await securityRequest(`${scope === 'admin' ? '/admin' : ''}/login/passkey`, {
     id: encodeBase64Url(credential.rawId),
     clientDataJSON: encodeBase64Url(response.clientDataJSON),
     authenticatorData: encodeBase64Url(response.authenticatorData),
     signature: encodeBase64Url(response.signature),
     userHandle: response.userHandle ? encodeBase64Url(response.userHandle) : '',
   });
-  window.location.assign('/');
+  window.location.assign(scope === 'admin' ? '/admin' : '/');
 }
 
 export function securityError(error: unknown): string {

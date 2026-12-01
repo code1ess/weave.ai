@@ -476,5 +476,8 @@
   "This passkey is already registered.": "This passkey is already registered.",
   "Login verification expired. Sign in again.": "Login verification expired. Sign in again.",
   "Too many verification attempts. Try again in a minute.": "Too many verification attempts. Try again in a minute.",
-  "Start again": "Start again"
+  "Start again": "Start again",
+  "个人设置": "Personal settings",
+  "修改头像": "Change avatar",
+  "头像已更新。": "Avatar updated."
 }

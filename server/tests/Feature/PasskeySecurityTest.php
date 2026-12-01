@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\Passkey;
 use App\Models\User;
 use App\Services\PasskeyService;
@@ -27,9 +28,13 @@ class PasskeySecurityTest extends TestCase
   /**
    * 构造真实 ES256 设备凭据和标准 none attestation，不替换服务器验签逻辑。
    */
-  private function enrollment(User $user): array
+  private function enrollment(User|AdminUser $user): array
   {
-    $options = $this->actingAs($user, "web")->postJson("/settings/security/passkeys/options")->assertOk()->json("publicKey");
+    $prefix = $user instanceof AdminUser ? "/admin" : "";
+    $options = $this->actingAs($user, $user instanceof AdminUser ? "admin" : "web")
+      ->postJson($prefix . "/settings/security/passkeys/options")
+      ->assertOk()
+      ->json("publicKey");
     $this->assertSame("required", $options["authenticatorSelection"]["userVerification"]);
     $this->assertSame("required", $options["authenticatorSelection"]["residentKey"]);
     // 仅测试使用固定 EC 私钥，避免测试依赖 OpenSSL 的全局随机状态文件写权限。
@@ -66,10 +71,12 @@ class PasskeySecurityTest extends TestCase
     return ["private" => $private, "id" => $payload["id"], "userHandle" => $options["user"]["id"], "registration" => $payload];
   }
 
-  private function register(User $user): array
+  private function register(User|AdminUser $user): array
   {
     $key = $this->enrollment($user);
-    $key["record"] = $this->postJson("/settings/security/passkeys", $key["registration"])->assertCreated()->json("passkey");
+    $key["record"] = $this->postJson(($user instanceof AdminUser ? "/admin" : "") . "/settings/security/passkeys", $key["registration"])
+      ->assertCreated()
+      ->json("passkey");
 
     return $key;
   }
@@ -242,5 +249,60 @@ class PasskeySecurityTest extends TestCase
       $this->logout();
     }
     $this->assertSame(0, Passkey::firstOrFail()->sign_count);
+  }
+
+  public function test_admin_passkey_alone_logs_in_and_cannot_authenticate_member_or_be_deleted_by_member(): void
+  {
+    $admin = AdminUser::create([
+      "name" => "Operator",
+      "email" => "ops@example.test",
+      "password" => "password",
+      "role" => "support",
+      "active" => true,
+    ]);
+    $member = User::factory()->create(["id" => $admin->id]);
+    $key = $this->register($admin);
+    $this->assertSame($admin->id, Passkey::firstOrFail()->admin_user_id);
+    $this->assertNull(Passkey::firstOrFail()->user_id);
+    $this->actingAs($member, "web")
+      ->deleteJson("/settings/security/passkeys/" . $key["record"]["id"])
+      ->assertNotFound();
+    $admin->forceFill(["otp_secret" => "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", "otp_confirmed_at" => now()])->save();
+    $this->post("/logout");
+    $this->post("/admin/logout");
+    Auth::forgetGuards();
+    $challenge = $this->postJson("/login/passkey/options")->assertOk()->json("publicKey.challenge");
+    $this->postJson("/login/passkey", $this->assertion($key, $challenge))->assertUnprocessable();
+    $this->assertGuest("web");
+    $challenge = $this->postJson("/admin/login/passkey/options")->assertOk()->json("publicKey.challenge");
+    $payload = $this->assertion($key, $challenge);
+    $this->postJson("/admin/login/passkey", $payload)->assertOk()->assertJsonPath("redirect", "/admin");
+    $this->assertAuthenticatedAs($admin, "admin");
+    $this->assertGuest("web");
+    $this->assertDatabaseHas("admin_audit_logs", ["admin_user_id" => $admin->id, "action" => "admin.login"]);
+    $this->post("/admin/logout");
+    Auth::forgetGuards();
+    $this->postJson("/admin/login/passkey", $payload)->assertUnprocessable();
+    $challenge = $this->postJson("/admin/login/passkey/options")->json("publicKey.challenge");
+    $admin->forceFill(["active" => false])->save();
+    $this->postJson("/admin/login/passkey", $this->assertion($key, $challenge, 2))->assertUnprocessable();
+    $this->assertGuest("admin");
+  }
+
+  public function test_member_passkey_cannot_sign_in_as_admin_even_with_matching_account_id(): void
+  {
+    $admin = AdminUser::create([
+      "name" => "Operator",
+      "email" => "ops@example.test",
+      "password" => "password",
+      "role" => "support",
+      "active" => true,
+    ]);
+    $key = $this->register(User::factory()->create(["id" => $admin->id]));
+    $this->logout();
+    $challenge = $this->postJson("/admin/login/passkey/options")->assertOk()->json("publicKey.challenge");
+    $this->postJson("/admin/login/passkey", $this->assertion($key, $challenge))->assertUnprocessable();
+    $this->assertGuest("admin");
+    $this->assertGuest("web");
   }
 }

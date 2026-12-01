@@ -93,7 +93,7 @@ test('user login and logout automatically navigate home with current identity', 
   await expect(page).toHaveURL('/');
   await expect(page.locator('.user-avatar')).toHaveCount(0);
   await expect(page.locator('.topbar-login')).toHaveText(/Sign in/);
-  await page.goto('/studio');
+  await page.getByRole('link', { name: 'My creations', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(errors).toEqual([]);
 });

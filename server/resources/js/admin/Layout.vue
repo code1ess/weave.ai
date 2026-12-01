@@ -59,7 +59,12 @@ const componentLocale = computed(
   () => componentLocales[locale.value as keyof typeof componentLocales] ?? enUS,
 );
 const page = usePage<{
-  admin: { name: string; role: string; permissions: string[] } | null;
+  admin: {
+    name: string;
+    role: string;
+    avatar_url?: string | null;
+    permissions: string[];
+  } | null;
 }>();
 const collapsed = ref(false);
 const mobile = ref(false);
@@ -168,6 +173,11 @@ const menuOptions = computed<MenuOption[]>(() => {
   }));
 });
 const userOptions = computed(() => [
+  {
+    key: 'settings',
+    label: () => h(Link, { href: '/admin/settings' }, () => t('个人设置')),
+    icon: () => h(AdminIcon, { name: 'settings' }),
+  },
   {
     key: 'logout',
     label: () =>
@@ -389,6 +399,7 @@ onBeforeUnmount(() => {
               >
                 <NAvatar
                   :size="34"
+                  :src="page.props.admin?.avatar_url ?? undefined"
                   round
                   color="#eef0ff"
                   :style="{ color: '#646cff', fontWeight: '600' }"

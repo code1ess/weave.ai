@@ -100,6 +100,12 @@ php artisan admin:create admin@example.com --name=Administrator --role=superadmi
 
 后台以 Soybean Admin 为视觉参考，独立实现顶部用户导航、分组侧栏、面包屑、可关闭页面标签与右侧滚动工作区；手机端使用抽屉菜单。菜单及概览快捷入口按权限显示，采用固定浅色卡片与蓝紫色强调色，不提供 UI 配置面板。概览统计沿用真实业务数据，不展示模拟运营指标。
 
+后台个人设置入口为 `/admin/settings`，也可从右上角头像菜单进入。所有有效管理员角色均可修改自己的头像、昵称、电子邮件，以及管理 OTP 和 Passkey；资料修改不会变更角色或账号状态。头像按资产存储配置上传至 R2，使用 UUID 文件名，替换成功后清理旧图。
+
+管理员 OTP、恢复码单独加密保存在 `admin_users`；Passkey 共用 `passkeys` 表，通过互斥的 `admin_user_id` 与 `user_id` 区分归属，两端不能互用凭据或挑战。后台密码登录在绑定 OTP 后要求动态码或一次性恢复码，Passkey 可独立登录；成功登录及安全设置变更均写入审计。二维码、六位自动验证与恢复码使用方式与下方用户安全设置一致，未绑定时仍可正常使用密码登录。部署时需执行 `php artisan migrate --force`，数据库回滚会删除管理员 Passkey，保留会员凭据。
+
+后台所有表格默认居中，金额、点数和余额列靠右，其余数字列保持居中。
+
 用户端 Tailwind 和后台 Naive UI 使用独立 Vite 入口；用户浏览页面不加载后台组件。数据库迁移新增 `admin_users` 和 `admin_audit_logs`，没有默认密码或种子管理员。
 
 ## 用户安全设置

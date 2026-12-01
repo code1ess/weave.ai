@@ -188,6 +188,25 @@ const cases = [
     login: true,
   },
   {
+    page: 'Admin/Login',
+    props: { admin: null, otpRequired: true },
+    text: 'Verify and sign in',
+    login: true,
+  },
+  {
+    page: 'Admin/Settings',
+    props: {
+      profile: {
+        name: 'Operator',
+        email: 'ops@example.test',
+        avatar_url: null,
+      },
+      security: { otp_bound: false, recovery_codes_remaining: 0, passkeys: [] },
+    },
+    text: 'Personal settings',
+    visibleLinks: ['/admin/settings'],
+  },
+  {
     page: 'Admin/Dashboard',
     props: { counts: { users: 1, tasks: 1, pending: 1 } },
     text: 'Administration overview',
@@ -344,6 +363,7 @@ cases.push(
 );
 
 const adminPaths = {
+  Settings: '/admin/settings',
   Dashboard: '/admin',
   Tasks: '/admin/tasks',
   TaskDetail: '/admin/tasks/task-one',

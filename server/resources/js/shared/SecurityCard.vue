@@ -1,134 +1,32 @@
 <script setup lang="ts">
-import { ref, useId, watch } from 'vue';
-import { useInterface } from './interface';
-import {
-  createPasskey,
-  securityError,
-  securityRequest,
-  type SecuritySettings,
-} from './security';
-
+import { useId } from 'vue';
+import type { SecuritySettings } from './security';
+import { useSecuritySettings } from './useSecuritySettings';
 const props = defineProps<{ security: SecuritySettings }>();
-const { t, formatDate } = useInterface();
-const bound = ref(props.security.otp_bound);
-const keys = ref([...props.security.passkeys]);
-const recoveryRemaining = ref(props.security.recovery_codes_remaining);
-const secret = ref('');
-const qr = ref('');
-const code = ref('');
-const recoveryCodes = ref<string[]>([]);
-const busy = ref(false);
-const error = ref('');
-const message = ref('');
-const disableOpen = ref(false);
-const disableCode = ref('');
-const keyName = ref('');
 const keyNameId = useId();
-watch(
-  () => props.security,
-  (value) => {
-    bound.value = value.otp_bound;
-    keys.value = [...value.passkeys];
-    recoveryRemaining.value = value.recovery_codes_remaining;
-  },
-);
-
-async function action(callback: () => Promise<void>) {
-  if (busy.value) {
-    return;
-  }
-
-  busy.value = true;
-  error.value = '';
-  message.value = '';
-  try {
-    await callback();
-  } catch (failure) {
-    error.value = t(securityError(failure));
-  } finally {
-    busy.value = false;
-  }
-}
-
-function startOtp() {
-  void action(async () => {
-    const setup = await securityRequest<{ secret: string; qr: string }>(
-      '/settings/security/otp/start',
-    );
-    secret.value = setup.secret;
-    qr.value = setup.qr;
-    code.value = '';
-  });
-}
-
-function confirmOtp() {
-  if (!/^[0-9]{6}$/.test(code.value)) {
-    return;
-  }
-
-  void action(async () => {
-    const result = await securityRequest<{ recovery_codes: string[] }>(
-      '/settings/security/otp/confirm',
-      { code: code.value },
-    );
-    bound.value = true;
-    recoveryCodes.value = result.recovery_codes;
-    recoveryRemaining.value = result.recovery_codes.length;
-    secret.value = '';
-    qr.value = '';
-    code.value = '';
-  });
-}
-
-watch(code, (value) => {
-  const digits = value.replace(/\D/g, '').slice(0, 6);
-  if (digits !== value) {
-    code.value = digits;
-    return;
-  }
-
-  if (digits.length === 6) {
-    confirmOtp();
-  }
-});
-
-async function copy(value: string) {
-  try {
-    await navigator.clipboard.writeText(value);
-    message.value = t('Copied.');
-  } catch {
-    error.value = t('Copy failed. Select and copy the text manually.');
-  }
-}
-
-function disableOtp() {
-  void action(async () => {
-    await securityRequest('/settings/security/otp/disable', {
-      code: disableCode.value,
-    });
-    bound.value = false;
-    recoveryCodes.value = [];
-    recoveryRemaining.value = 0;
-    disableOpen.value = false;
-    disableCode.value = '';
-  });
-}
-
-function addPasskey() {
-  void action(async () => {
-    const key = await createPasskey(keyName.value.trim() || 'Passkey');
-    keys.value.unshift(key);
-    keyName.value = '';
-    message.value = t('Passkey saved.');
-  });
-}
-
-function removePasskey(id: number) {
-  void action(async () => {
-    await securityRequest(`/settings/security/passkeys/${id}`, {}, 'DELETE');
-    keys.value = keys.value.filter((key) => key.id !== id);
-  });
-}
+const {
+  bound,
+  keys,
+  recoveryRemaining,
+  secret,
+  qr,
+  code,
+  recoveryCodes,
+  busy,
+  error,
+  message,
+  disableOpen,
+  disableCode,
+  keyName,
+  startOtp,
+  confirmOtp,
+  copy,
+  disableOtp,
+  addPasskey,
+  removePasskey,
+  t,
+  formatDate,
+} = useSecuritySettings(() => props.security);
 </script>
 <template>
   <section class="rounded-3xl bg-white p-8">
